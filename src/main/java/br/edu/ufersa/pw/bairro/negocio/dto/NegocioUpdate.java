@@ -1,12 +1,15 @@
 package br.edu.ufersa.pw.bairro.negocio.dto;
 
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 // PUT exige todos os campos deste recurso. So o dono do negocio (ou um ADMIN) pode chamar esse
-// endpoint (checagem acontece no controller/service, nao aqui).
+// endpoint (checagem acontece no controller/service, nao aqui). Se o CEP mudar, o pino nao volta
+// sozinho para a rua nova: vale a latitude/longitude enviada.
 public record NegocioUpdate(
         @NotBlank(message = "O nome é obrigatório!")
         String nome,
@@ -21,11 +24,18 @@ public record NegocioUpdate(
         @NotBlank(message = "O número é obrigatório!")
         String numero,
 
-        @NotBlank(message = "O bairro é obrigatório!")
-        String bairro,
-
         @NotBlank(message = "A descrição é obrigatória!")
         @Size(max = 500, message = "A descrição deve ter no máximo 500 caracteres.")
-        String descricao
+        String descricao,
+
+        @NotNull(message = "A latitude é obrigatória!")
+        @DecimalMin(value = "-90.0", message = "A latitude deve estar entre -90 e 90!")
+        @DecimalMax(value = "90.0", message = "A latitude deve estar entre -90 e 90!")
+        Double latitude,
+
+        @NotNull(message = "A longitude é obrigatória!")
+        @DecimalMin(value = "-180.0", message = "A longitude deve estar entre -180 e 180!")
+        @DecimalMax(value = "180.0", message = "A longitude deve estar entre -180 e 180!")
+        Double longitude
 ) {
 }

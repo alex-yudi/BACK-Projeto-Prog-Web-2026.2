@@ -64,6 +64,39 @@ GET {{baseUrl}}/negocios/{{negocioSeedId}}/avisos
 ### 404 — um negócio que não existe
 GET {{baseUrl}}/negocios/999999999
 
+### ---------------- localização ----------------
+
+### Endereço e coordenada da rua a partir do CEP (ViaCEP + Photon). É o que o
+### front usa para preencher bairro/cidade no cadastro e posicionar o pino no mapa.
+GET {{baseUrl}}/localizacao/cep/59610210?numero=120
+
+### 422 — CEP de uma cidade que ainda não é atendida (São Paulo)
+GET {{baseUrl}}/localizacao/cep/01001000
+
+### 422 — CEP que não existe
+GET {{baseUrl}}/localizacao/cep/59699999
+
+### Bairros com negócios (lista fechada do seletor de bairro), com o centro de cada um
+GET {{baseUrl}}/negocios/bairros?cidade=Mossoró
+
+### GPS liberado: negócios a até 5 km do usuário, do mais perto ao mais longe
+GET {{baseUrl}}/negocios?lat=-5.1875&lng=-37.3442&raio=5000
+
+### GPS liberado e raio de 1 km: o negócio de Nova Betânia (~3,7 km) fica de fora
+GET {{baseUrl}}/negocios?lat=-5.1875&lng=-37.3442&raio=1000
+
+### Outro bairro escolhido no seletor: todos do bairro, com a distância até o usuário
+GET {{baseUrl}}/negocios?bairro=Nova Betânia&lat=-5.1875&lng=-37.3442
+
+### GPS negado: todos do bairro do cadastro, sem distância
+GET {{baseUrl}}/negocios?bairro=Centro
+
+### 400 — raio sem a posição do usuário
+GET {{baseUrl}}/negocios?raio=5000
+
+### 400 — raio acima de 5 km
+GET {{baseUrl}}/negocios?lat=-5.1875&lng=-37.3442&raio=10000
+
 ### Login de Admin
 # @name loginAdmin
 POST {{baseUrl}}/auth/login
@@ -130,7 +163,7 @@ Content-Type: {{contentType}}
   "nome": "Usuário Novo",
   "email": "usuario.novo@bairro.com",
   "senha": "{{senha}}",
-  "cep": "59600000",
+  "cep": "59607330",
   "numero": "1"
 }
 
@@ -145,12 +178,26 @@ Content-Type: {{contentType}}
   "senha": "{{senha}}"
 }
 
-### Verifica dados do próprio usuário (usuário comum)
+### Verifica dados do próprio usuário (usuário comum) — bairro e cidade vieram do CEP
 GET {{baseUrl}}/usuarios/me
 Authorization: Bearer {{loginUsuario.response.body.$.token}}
 
 
-### Criar um negócio (quem cadastra já vira dono)
+### 400 — negócio sem o ponto confirmado no mapa (latitude/longitude)
+POST {{baseUrl}}/negocios
+Content-Type: {{contentType}}
+Authorization: Bearer {{loginUsuario.response.body.$.token}}
+
+{
+  "nome": "Negócio Sem Pino",
+  "categoria": "PADARIA",
+  "cep": "59600150",
+  "numero": "300",
+  "descricao": "Falta a posição no mapa."
+}
+
+### Criar um negócio (quem cadastra já vira dono). Rua, bairro e cidade vêm do CEP;
+### latitude/longitude são o ponto que a pessoa confirmou no mapa.
 # @name criarNegocio
 POST {{baseUrl}}/negocios
 Content-Type: {{contentType}}
@@ -159,10 +206,11 @@ Authorization: Bearer {{loginUsuario.response.body.$.token}}
 {
   "nome": "Negócio Novo",
   "categoria": "PADARIA",
-  "cep": "59600000",
+  "cep": "59600150",
   "numero": "300",
-  "bairro": "Bairro Exemplo",
-  "descricao": "Negócio criado durante a demonstração."
+  "descricao": "Negócio criado durante a demonstração.",
+  "latitude": -5.19100,
+  "longitude": -37.34430
 }
 
 ### 409 — reivindicar um negócio que já tem dono (o que acabou de ser criado)
@@ -230,10 +278,11 @@ Authorization: Bearer {{loginUsuarioSeed.response.body.$.token}}
 {
   "nome": "Tentativa de invasão",
   "categoria": "MERCADO",
-  "cep": "59600000",
-  "numero": "200",
-  "bairro": "Bairro Exemplo",
-  "descricao": "d"
+  "cep": "59600200",
+  "numero": "120",
+  "descricao": "d",
+  "latitude": -5.192900,
+  "longitude": -37.343100
 }
 
 ### ADMIN aprova o pedido do seed — o solicitante vira dono, e o pedido
@@ -277,10 +326,11 @@ Authorization: Bearer {{loginSeed.response.body.$.token}}
 {
   "nome": "Negócio Exemplo Editado",
   "categoria": "MERCADO",
-  "cep": "59600000",
-  "numero": "200",
-  "bairro": "Bairro Exemplo",
-  "descricao": "Descrição editada durante a demonstração."
+  "cep": "59600200",
+  "numero": "120",
+  "descricao": "Descrição editada durante a demonstração.",
+  "latitude": -5.192950,
+  "longitude": -37.343150
 }
 
 ### Edita a oferta do seed

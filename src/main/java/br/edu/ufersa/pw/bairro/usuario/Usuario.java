@@ -43,6 +43,15 @@ public class Usuario implements UserDetails {
     @Column(nullable = false)
     private String numero;
 
+    // Vem do CEP (ViaCEP). Obrigatorios na entidade, nulaveis no banco por causa das contas antigas.
+    // O bairro e o filtro padrao do feed quando o usuario nao libera o GPS.
+    private String bairro;
+
+    private String cidade;
+
+    @Column(length = 2)
+    private String uf;
+
     // Default no banco: linhas anteriores ao role viram USER, nunca ADMIN.
     @ColumnDefault("'USER'")
     @Enumerated(EnumType.STRING)
@@ -58,21 +67,31 @@ public class Usuario implements UserDetails {
 
     // Recebe a senha ja codificada (BCrypt); a regra de tamanho da senha em texto puro
     // vive no UsuarioRegistroRequest. O cadastro sempre cria USER - ADMIN nunca vem do cliente.
-    public Usuario(String nome, String email, String senhaCodificada, String cep, String numero) {
-        this.nome = validarNome(nome);
-        this.email = validarEmail(email);
+    // bairro, cidade e uf vem do CEP resolvido pelo service, nao do cliente.
+    public Usuario(String nome, String email, String senhaCodificada, String cep, String numero,
+            String bairro, String cidade, String uf) {
         this.senha = validarSenhaCodificada(senhaCodificada);
-        this.cep = validarCep(cep);
-        this.numero = validarNumero(numero);
         this.role = UserRole.USER;
+        atualizarPerfil(nome, email, cep, numero, bairro, cidade, uf);
     }
 
     // PUT exige todos os campos deste recurso, exceto senha - troca de senha e uma acao a parte.
-    public void atualizarPerfil(String nome, String email, String cep, String numero) {
+    public void atualizarPerfil(String nome, String email, String cep, String numero,
+            String bairro, String cidade, String uf) {
         this.nome = validarNome(nome);
         this.email = validarEmail(email);
         this.cep = validarCep(cep);
         this.numero = validarNumero(numero);
+        this.bairro = validarObrigatorio(bairro, "O bairro é obrigatório!");
+        this.cidade = validarObrigatorio(cidade, "A cidade é obrigatória!");
+        this.uf = validarObrigatorio(uf, "A UF é obrigatória!").toUpperCase();
+    }
+
+    private String validarObrigatorio(String valor, String mensagem) {
+        if (valor == null || valor.isBlank()) {
+            throw new IllegalArgumentException(mensagem);
+        }
+        return valor;
     }
 
     private String validarNome(String nome) {
@@ -138,6 +157,18 @@ public class Usuario implements UserDetails {
 
     public String getNumero() {
         return numero;
+    }
+
+    public String getBairro() {
+        return bairro;
+    }
+
+    public String getCidade() {
+        return cidade;
+    }
+
+    public String getUf() {
+        return uf;
     }
 
     public UserRole getRole() {return role;}

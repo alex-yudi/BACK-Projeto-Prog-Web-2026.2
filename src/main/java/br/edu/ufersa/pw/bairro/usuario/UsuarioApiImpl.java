@@ -21,7 +21,10 @@ class UsuarioApiImpl implements UsuarioApi {
                 usuario.getNome(),
                 usuario.getEmail(),
                 usuario.getCep(),
-                usuario.getNumero()
+                usuario.getNumero(),
+                usuario.getBairro(),
+                usuario.getCidade(),
+                usuario.getUf()
         );
     }
 }

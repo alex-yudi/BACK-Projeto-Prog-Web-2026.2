@@ -1,5 +1,6 @@
 package br.edu.ufersa.pw.bairro.negocio;
 
+import br.edu.ufersa.pw.bairro.localizacao.dto.EnderecoResolvido;
 import br.edu.ufersa.pw.bairro.negocio.dto.NegocioCreate;
 import br.edu.ufersa.pw.bairro.negocio.dto.NegocioResponse;
 import br.edu.ufersa.pw.bairro.negocio.dto.NegocioUpdate;
@@ -12,7 +13,9 @@ import java.util.List;
 public interface NegocioMapper {
 
     // O enum de dominio vira o enum do DTO pelo nome. dono nulo (negocio sem dono) gera donoId nulo.
+    // distanciaMetros depende da posicao do usuario: quem lista preenche com comDistancia(...).
     @Mapping(source = "dono.id", target = "donoId")
+    @Mapping(target = "distanciaMetros", ignore = true)
     NegocioResponse toResponse(Negocio entity);
 
     List<NegocioResponse> toResponseList(List<Negocio> entities);
@@ -21,12 +24,17 @@ public interface NegocioMapper {
     CategoriaNegocio toDomain(br.edu.ufersa.pw.bairro.negocio.dto.CategoriaNegocio dto);
 
     // A entidade nao tem setters: entra pelo construtor validado. O dono nao vem do DTO (o service o define).
-    default Negocio toEntity(NegocioCreate dto) {
-        return new Negocio(dto.nome(), toDomain(dto.categoria()), dto.cep(), dto.numero(), dto.bairro(), dto.descricao());
+    // Rua, bairro, cidade e UF vem do CEP resolvido, nao do cliente.
+    default Negocio toEntity(NegocioCreate dto, EnderecoResolvido endereco) {
+        return new Negocio(dto.nome(), toDomain(dto.categoria()), endereco.cep(), dto.numero(),
+                endereco.logradouro(), endereco.bairro(), endereco.cidade(), endereco.uf(),
+                dto.latitude(), dto.longitude(), dto.descricao());
     }
 
     // Altera pelo metodo de dominio, que valida de novo.
-    default void atualizarEntidade(NegocioUpdate dto, Negocio entity) {
-        entity.atualizar(dto.nome(), toDomain(dto.categoria()), dto.cep(), dto.numero(), dto.bairro(), dto.descricao());
+    default void atualizarEntidade(NegocioUpdate dto, EnderecoResolvido endereco, Negocio entity) {
+        entity.atualizar(dto.nome(), toDomain(dto.categoria()), endereco.cep(), dto.numero(),
+                endereco.logradouro(), endereco.bairro(), endereco.cidade(), endereco.uf(),
+                dto.latitude(), dto.longitude(), dto.descricao());
     }
 }

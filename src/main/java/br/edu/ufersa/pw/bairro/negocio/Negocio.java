@@ -45,8 +45,23 @@ public class Negocio {
     @Column(nullable = false)
     private String numero;
 
+    // Rua vinda do CEP (ViaCEP). Nula quando o CEP nao tem rua.
+    private String logradouro;
+
     @Column(nullable = false)
     private String bairro;
+
+    // cidade, uf, latitude e longitude sao obrigatorios na entidade, mas nulaveis no banco: o
+    // ddl-auto=update nao cria coluna NOT NULL em tabela que ja tem linhas (negocios antigos).
+    private String cidade;
+
+    @Column(length = 2)
+    private String uf;
+
+    // Ponto confirmado no mapa por quem cadastrou (o CEP so sugere a posicao da rua).
+    private Double latitude;
+
+    private Double longitude;
 
     @Column(nullable = false, length = 500)
     private String descricao;
@@ -70,22 +85,24 @@ public class Negocio {
     protected Negocio() {
     }
 
-    public Negocio(String nome, CategoriaNegocio categoria, String cep, String numero, String bairro, String descricao) {
-        this.nome = validarNome(nome);
-        this.categoria = validarCategoria(categoria);
-        this.cep = validarCep(cep);
-        this.numero = validarNumero(numero);
-        this.bairro = validarBairro(bairro);
-        this.descricao = validarDescricao(descricao);
+    public Negocio(String nome, CategoriaNegocio categoria, String cep, String numero, String logradouro,
+            String bairro, String cidade, String uf, Double latitude, Double longitude, String descricao) {
+        atualizar(nome, categoria, cep, numero, logradouro, bairro, cidade, uf, latitude, longitude, descricao);
     }
 
-    // PUT exige todos os campos deste recurso.
-    public void atualizar(String nome, CategoriaNegocio categoria, String cep, String numero, String bairro, String descricao) {
+    // PUT exige todos os campos deste recurso. logradouro, bairro, cidade e uf vem do CEP, nao do cliente.
+    public void atualizar(String nome, CategoriaNegocio categoria, String cep, String numero, String logradouro,
+            String bairro, String cidade, String uf, Double latitude, Double longitude, String descricao) {
         this.nome = validarNome(nome);
         this.categoria = validarCategoria(categoria);
         this.cep = validarCep(cep);
         this.numero = validarNumero(numero);
+        this.logradouro = logradouro == null || logradouro.isBlank() ? null : logradouro;
         this.bairro = validarBairro(bairro);
+        this.cidade = validarCidade(cidade);
+        this.uf = validarUf(uf);
+        this.latitude = validarLatitude(latitude);
+        this.longitude = validarLongitude(longitude);
         this.descricao = validarDescricao(descricao);
     }
 
@@ -135,6 +152,40 @@ public class Negocio {
         return bairro;
     }
 
+    private String validarCidade(String cidade) {
+        if (cidade == null || cidade.isBlank()) {
+            throw new IllegalArgumentException("A cidade é obrigatória!");
+        }
+        return cidade;
+    }
+
+    private String validarUf(String uf) {
+        if (uf == null || !uf.matches("[A-Za-z]{2}")) {
+            throw new IllegalArgumentException("A UF deve ter 2 letras!");
+        }
+        return uf.toUpperCase();
+    }
+
+    private Double validarLatitude(Double latitude) {
+        if (latitude == null) {
+            throw new IllegalArgumentException("A latitude é obrigatória!");
+        }
+        if (latitude < -90 || latitude > 90) {
+            throw new IllegalArgumentException("A latitude deve estar entre -90 e 90!");
+        }
+        return latitude;
+    }
+
+    private Double validarLongitude(Double longitude) {
+        if (longitude == null) {
+            throw new IllegalArgumentException("A longitude é obrigatória!");
+        }
+        if (longitude < -180 || longitude > 180) {
+            throw new IllegalArgumentException("A longitude deve estar entre -180 e 180!");
+        }
+        return longitude;
+    }
+
     private String validarDescricao(String descricao) {
         if (descricao == null || descricao.isBlank()) {
             throw new IllegalArgumentException("A descrição é obrigatória!");
@@ -162,8 +213,28 @@ public class Negocio {
         return numero;
     }
 
+    public String getLogradouro() {
+        return logradouro;
+    }
+
     public String getBairro() {
         return bairro;
+    }
+
+    public String getCidade() {
+        return cidade;
+    }
+
+    public String getUf() {
+        return uf;
+    }
+
+    public Double getLatitude() {
+        return latitude;
+    }
+
+    public Double getLongitude() {
+        return longitude;
     }
 
     public String getDescricao() {

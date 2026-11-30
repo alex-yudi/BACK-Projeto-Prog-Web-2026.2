@@ -1,5 +1,6 @@
 package br.edu.ufersa.pw.bairro.negocio;
 
+import br.edu.ufersa.pw.bairro.negocio.dto.BairroResponse;
 import br.edu.ufersa.pw.bairro.negocio.dto.CategoriaNegocio;
 import br.edu.ufersa.pw.bairro.negocio.dto.NegocioCreate;
 import br.edu.ufersa.pw.bairro.negocio.dto.NegocioResponse;
@@ -37,16 +38,26 @@ public class NegocioController {
                 .body(criado);
     }
 
-    // GET /api/v1/negocios - busca/listagem, cobre o Feed e a tela de Busca
+    // GET /api/v1/negocios - busca/listagem, cobre o Feed e a tela de Busca.
+    // lat/lng = posicao do usuario (GPS), nunca salva. raio (metros, ate 5000) = busca por proximidade.
     @GetMapping
     public ResponseEntity<List<NegocioResponse>> listar(
             @RequestParam(required = false) String bairro,
             @RequestParam(required = false) CategoriaNegocio categoria,
             @RequestParam(required = false) String q,
+            @RequestParam(required = false) Double lat,
+            @RequestParam(required = false) Double lng,
+            @RequestParam(required = false) Integer raio,
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size
     ) {
-        return ResponseEntity.ok(service.listar(bairro, categoria, q, page, size));
+        return ResponseEntity.ok(service.listar(bairro, categoria, q, lat, lng, raio, page, size));
+    }
+
+    // GET /api/v1/negocios/bairros - lista fechada do seletor de bairro (so bairros com negocios)
+    @GetMapping("/bairros")
+    public ResponseEntity<List<BairroResponse>> listarBairros(@RequestParam(required = false) String cidade) {
+        return ResponseEntity.ok(service.listarBairros(cidade));
     }
 
     // GET /api/v1/negocios/{id} - perfil do negocio (dono nulo = nao reivindicado)

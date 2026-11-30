@@ -1,11 +1,14 @@
 package br.edu.ufersa.pw.bairro.negocio.dto;
 
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-// dono vem do usuario autenticado - nao e campo deste DTO.
+// dono vem do usuario autenticado - nao e campo deste DTO. Bairro, cidade e rua vem do CEP;
+// latitude/longitude sao o ponto que a pessoa confirmou no mapa.
 public record NegocioCreate(
         @NotBlank(message = "O nome é obrigatório!")
         String nome,
@@ -20,11 +23,18 @@ public record NegocioCreate(
         @NotBlank(message = "O número é obrigatório!")
         String numero,
 
-        @NotBlank(message = "O bairro é obrigatório!")
-        String bairro,
-
         @NotBlank(message = "A descrição é obrigatória!")
         @Size(max = 500, message = "A descrição deve ter no máximo 500 caracteres.")
-        String descricao
+        String descricao,
+
+        @NotNull(message = "A latitude é obrigatória!")
+        @DecimalMin(value = "-90.0", message = "A latitude deve estar entre -90 e 90!")
+        @DecimalMax(value = "90.0", message = "A latitude deve estar entre -90 e 90!")
+        Double latitude,
+
+        @NotNull(message = "A longitude é obrigatória!")
+        @DecimalMin(value = "-180.0", message = "A longitude deve estar entre -180 e 180!")
+        @DecimalMax(value = "180.0", message = "A longitude deve estar entre -180 e 180!")
+        Double longitude
 ) {
 }

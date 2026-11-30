@@ -2,6 +2,8 @@ package br.edu.ufersa.pw.bairro.usuario;
 
 import br.edu.ufersa.pw.bairro.aviso.AvisoApi;
 import br.edu.ufersa.pw.bairro.aviso.dto.AvisoResponse;
+import br.edu.ufersa.pw.bairro.localizacao.GeocodificacaoApi;
+import br.edu.ufersa.pw.bairro.localizacao.dto.EnderecoResolvido;
 import br.edu.ufersa.pw.bairro.usuario.dto.UsuarioAtualizacaoRequest;
 import br.edu.ufersa.pw.bairro.usuario.dto.UsuarioRegistroRequest;
 import br.edu.ufersa.pw.bairro.usuario.dto.UsuarioResponse;
@@ -20,29 +22,36 @@ class UsuarioApplicationService {
     private final PasswordEncoder passwordEncoder;
     private final AvisoApi avisoApi; // Injeção da interface do outro módulo
     private final ApplicationEventPublisher eventos;
+    private final GeocodificacaoApi geocodificacao;
 
     UsuarioApplicationService(UsuarioDomainService domainService,
                               UsuarioRepository repository,
                               PasswordEncoder passwordEncoder,
                               AvisoApi avisoApi,
-                              ApplicationEventPublisher eventos) {
+                              ApplicationEventPublisher eventos,
+                              GeocodificacaoApi geocodificacao) {
         this.domainService = domainService;
         this.repository = repository;
         this.passwordEncoder = passwordEncoder;
         this.avisoApi = avisoApi;
         this.eventos = eventos;
+        this.geocodificacao = geocodificacao;
     }
 
     @Transactional
     public UsuarioResponse cadastrar(UsuarioRegistroRequest request) {
         domainService.validarEmailDisponivel(request.email());
+        EnderecoResolvido endereco = geocodificacao.resolver(request.cep(), request.numero());
 
         Usuario usuario = new Usuario(
                 request.nome(),
                 request.email(),
                 passwordEncoder.encode(request.senha()),
                 request.cep(),
-                request.numero()
+                request.numero(),
+                endereco.bairro(),
+                endereco.cidade(),
+                endereco.uf()
         );
 
         Usuario salvo = repository.save(usuario);
@@ -61,11 +70,16 @@ class UsuarioApplicationService {
             domainService.validarEmailDisponivel(request.email());
         }
 
+        EnderecoResolvido endereco = geocodificacao.resolver(request.cep(), request.numero());
+
         usuarioAutenticado.atualizarPerfil(
                 request.nome(),
                 request.email(),
                 request.cep(),
-                request.numero()
+                request.numero(),
+                endereco.bairro(),
+                endereco.cidade(),
+                endereco.uf()
         );
 
         Usuario salvo = repository.save(usuarioAutenticado);
@@ -94,7 +108,10 @@ class UsuarioApplicationService {
                 usuario.getNome(),
                 usuario.getEmail(),
                 usuario.getCep(),
-                usuario.getNumero()
+                usuario.getNumero(),
+                usuario.getBairro(),
+                usuario.getCidade(),
+                usuario.getUf()
         );
     }
 }

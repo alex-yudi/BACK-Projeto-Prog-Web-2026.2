@@ -7,6 +7,10 @@
 -- (por isso o negócio fica sem dono e já nasce com um pedido de reivindicação
 -- pendente — é assim que essas duas coisas convivem sem violar regra nenhuma).
 --
+-- Endereços: CEPs reais de Mossoró/RN (conferidos no ViaCEP) e coordenadas da
+-- rua tiradas do Photon/OpenStreetMap. O CEP 59600000 usado antes não existe
+-- nas bases de CEP e não serve mais, porque a API agora resolve o endereço pelo CEP.
+--
 -- No fim, um SELECT mostra os ids gerados: copie-os para as variáveis do
 -- topo do apresentacao.http (negocioSeedId, ofertaSeedId, reivindicacaoSeedId).
 TRUNCATE TABLE avaliacoes,
@@ -26,14 +30,20 @@ WITH
                 senha,
                 cep,
                 numero,
+                bairro,
+                cidade,
+                uf,
                 role
             )
         VALUES (
                 'Admin',
                 'admin@bairro.com',
                 '$2a$10$ICoUEMZqlgNcl65xbtdL8u8RPXeI2O8J.AuVE7MDVsfEEXDs7lOS2', -- senha: Admin123!
-                '59600000',
+                '59600200',
                 '1',
+                'Centro',
+                'Mossoró',
+                'RN',
                 'ADMIN'
             ) RETURNING id
     ),
@@ -45,14 +55,20 @@ WITH
                 senha,
                 cep,
                 numero,
+                bairro,
+                cidade,
+                uf,
                 role
             )
         VALUES (
                 'Usuário Exemplo',
                 'usuario.exemplo@bairro.com',
                 '$2a$10$SXP2Dl1c4x4OADblRbikueql8.M7T8zG0LW.w6n7nDkyMuOkcoo0S', -- senha: Usuario123!
-                '59600000',
+                '59607330',
                 '100',
+                'Nova Betânia',
+                'Mossoró',
+                'RN',
                 'USER'
             ) RETURNING id
     ),
@@ -63,7 +79,12 @@ WITH
                 categoria,
                 cep,
                 numero,
+                logradouro,
                 bairro,
+                cidade,
+                uf,
+                latitude,
+                longitude,
                 descricao,
                 dono_id,
                 version
@@ -71,9 +92,14 @@ WITH
         VALUES (
                 'Negócio Exemplo',
                 'MERCADO',
-                '59600000',
-                '200',
-                'Bairro Exemplo',
+                '59600200',
+                '120',
+                'Rua Coronel Gurgel',
+                'Centro',
+                'Mossoró',
+                'RN',
+                -5.192900,
+                -37.343100,
                 'Negócio de exemplo, criado para demonstração.',
                 NULL,
                 0
@@ -160,3 +186,82 @@ SELECT (
         SELECT id
         FROM nova_reivindicacao
     ) AS reivindicacao_id;
+
+-- Mais negócios (sem dono), para o mapa, a busca por raio e o seletor de bairro terem o que
+-- mostrar: 3 no Centro, 1 em Nova Betânia (cerca de 3,7 km do Centro) e 1 em Santo Antônio.
+INSERT INTO
+    negocios (
+        nome,
+        categoria,
+        cep,
+        numero,
+        logradouro,
+        bairro,
+        cidade,
+        uf,
+        latitude,
+        longitude,
+        descricao,
+        dono_id,
+        version
+    )
+VALUES (
+        'Mercado Bom Preço',
+        'MERCADO',
+        '59600150',
+        '450',
+        'Avenida Augusto Severo',
+        'Centro',
+        'Mossoró',
+        'RN',
+        -5.190530,
+        -37.344783,
+        'Mercado de bairro com feira toda semana.',
+        NULL,
+        0
+    ),
+    (
+        'Padaria Pão Dourado',
+        'PADARIA',
+        '59600155',
+        '87',
+        'Rua Juvenal Lamartine',
+        'Centro',
+        'Mossoró',
+        'RN',
+        -5.188672,
+        -37.345263,
+        'Pão francês quentinho às 6h e às 16h.',
+        NULL,
+        0
+    ),
+    (
+        'Costura da Dona Ana',
+        'SERVICOS',
+        '59607330',
+        '210',
+        'Avenida João da Escóssia',
+        'Nova Betânia',
+        'Mossoró',
+        'RN',
+        -5.172655,
+        -37.376968,
+        'Ajustes, barras e consertos de roupa.',
+        NULL,
+        0
+    ),
+    (
+        'Mercearia Central',
+        'MERCADO',
+        '59619400',
+        '501',
+        'Avenida Rio Branco',
+        'Santo Antônio',
+        'Mossoró',
+        'RN',
+        -5.172539,
+        -37.342555,
+        'Mercearia com produtos de limpeza e hortifruti.',
+        NULL,
+        0
+    );

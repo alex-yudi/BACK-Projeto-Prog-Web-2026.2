@@ -2,15 +2,23 @@ package br.edu.ufersa.pw.bairro.negocio.dto;
 
 // donoId nulo = perfil ainda nao reivindicado (negocio criado a partir de avisos da
 // comunidade, sem dono vinculado)
+// latitude/longitude/cidade/uf podem vir nulos em negocios cadastrados antes da geolocalizacao.
+// distanciaMetros so vem preenchida quando a listagem recebe lat/lng (posicao do usuario).
 public record NegocioResponse(
         Long id,
         String nome,
         CategoriaNegocio categoria,
         String cep,
         String numero,
+        String logradouro,
         String bairro,
+        String cidade,
+        String uf,
         String descricao,
-        Long donoId
+        Double latitude,
+        Double longitude,
+        Long donoId,
+        Integer distanciaMetros
 ) {
 
     public NegocioResponse {
@@ -35,5 +43,10 @@ public record NegocioResponse(
         if (descricao == null || descricao.isBlank()) {
             throw new IllegalArgumentException("A descrição é obrigatória!");
         }
+    }
+
+    public NegocioResponse comDistancia(Integer metros) {
+        return new NegocioResponse(id, nome, categoria, cep, numero, logradouro, bairro, cidade, uf, descricao,
+                latitude, longitude, donoId, metros);
     }
 }
