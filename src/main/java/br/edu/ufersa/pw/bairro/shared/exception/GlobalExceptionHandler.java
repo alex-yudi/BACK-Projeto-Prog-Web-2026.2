@@ -45,6 +45,12 @@ public class GlobalExceptionHandler {
         return problema(HttpStatus.FORBIDDEN, "Acesso negado", ex.getMessage());
     }
 
+    // ViaCEP fora do ar ou lento demais (HTTP 503): o cliente pode tentar de novo depois.
+    @ExceptionHandler(ServicoExternoIndisponivelException.class)
+    public ProblemDetail tratarServicoExternoIndisponivel(ServicoExternoIndisponivelException ex) {
+        return problema(HttpStatus.SERVICE_UNAVAILABLE, "Serviço externo indisponível", ex.getMessage());
+    }
+
     // Coringa para as demais excecoes derivadas de NegocioException
     @ExceptionHandler(NegocioException.class)
     public ProblemDetail tratarNegocioGenerico(NegocioException ex) {
@@ -78,6 +84,13 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ProblemDetail tratarCorpoIlegivel(HttpMessageNotReadableException ex) {
         return problema(HttpStatus.BAD_REQUEST, "Corpo da requisição inválido", mensagemDaValidacao(ex));
+    }
+
+    // Validacao feita fora do DTO: construtores/metodos das entidades e parametros de consulta
+    // (ex.: raio sem lat/lng). Sem este handler, caia no tratamento padrao do Spring (HTTP 500).
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ProblemDetail tratarArgumentoInvalido(IllegalArgumentException ex) {
+        return problema(HttpStatus.BAD_REQUEST, "Requisição inválida", ex.getMessage());
     }
 
     // Duas requisicoes alteraram o mesmo registro ao mesmo tempo (HTTP 409)
