@@ -46,6 +46,9 @@ interface NegocioRepository extends JpaRepository<Negocio, Long> {
             """)
     List<BairroResponse> listarBairros(String cidade);
 
+    // GET /api/v1/usuarios/me/negocios
+    List<Negocio> findByDonoIdOrderByIdDesc(Long donoId);
+
     // Bulk update: o version sobe para nao passar despercebido a quem tem o negocio carregado. So atinge
     // negocios ativos (@SQLRestriction). Sem clearAutomatically: limparia o contexto de quem publicou o
     // evento e perderia alteracoes pendentes dele (ex.: o soft delete do proprio usuario).

@@ -7,6 +7,8 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
+import java.util.List;
+
 // PUT exige todos os campos deste recurso. So o dono do negocio (ou um ADMIN) pode chamar esse
 // endpoint (checagem acontece no controller/service, nao aqui). Se o CEP mudar, o pino nao volta
 // sozinho para a rua nova: vale a latitude/longitude enviada.
@@ -36,6 +38,11 @@ public record NegocioUpdate(
         @NotNull(message = "A longitude é obrigatória!")
         @DecimalMin(value = "-180.0", message = "A longitude deve estar entre -180 e 180!")
         @DecimalMax(value = "180.0", message = "A longitude deve estar entre -180 e 180!")
-        Double longitude
+        Double longitude,
+
+        // Opcional; nulo apaga o catalogo (PUT substitui o recurso inteiro).
+        @Size(max = 30, message = "O catálogo deve ter no máximo 30 itens.")
+        List<@NotBlank(message = "Os itens do catálogo não podem ser vazios!")
+             @Size(max = 60, message = "Cada item do catálogo deve ter no máximo 60 caracteres.") String> catalogo
 ) {
 }

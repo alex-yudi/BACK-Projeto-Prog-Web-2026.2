@@ -17,6 +17,9 @@ TRUNCATE TABLE avaliacoes,
 avisos,
 ofertas,
 reivindicacoes,
+seguidores,
+visualizacoes,
+negocio_catalogo,
 negocios,
 usuarios
 RESTART IDENTITY CASCADE;
@@ -112,9 +115,10 @@ WITH
                 nome,
                 descricao,
                 preco,
+                unidade,
                 criado_em
             )
-        SELECT id, 'Oferta Exemplo', 'Oferta de exemplo, criada para demonstração.', 19.90, now()
+        SELECT id, 'Oferta Exemplo', 'Oferta de exemplo, criada para demonstração.', 19.90, 'kg', now()
         FROM novo_negocio RETURNING id
     ),
     novo_aviso AS (
@@ -265,3 +269,44 @@ VALUES (
         NULL,
         0
     );
+
+-- Catálogo (seção "Catálogo" do perfil), na ordem em que aparece.
+INSERT INTO negocio_catalogo (negocio_id, posicao, item)
+SELECT n.id, c.posicao, c.item
+FROM negocios n
+    JOIN (
+        VALUES ('Negócio Exemplo', 0, 'Arroz 5kg'),
+            ('Negócio Exemplo', 1, 'Feijão'),
+            ('Negócio Exemplo', 2, 'Café'),
+            ('Mercado Bom Preço', 0, 'Carne moída'),
+            ('Mercado Bom Preço', 1, 'Frango'),
+            ('Padaria Pão Dourado', 0, 'Pão francês'),
+            ('Padaria Pão Dourado', 1, 'Bolo de milho')
+    ) AS c (negocio, posicao, item) ON c.negocio = n.nome;
+
+-- Seguidores: o admin segue o negócio do seed; o usuário do seed segue outros dois.
+INSERT INTO seguidores (negocio_id, usuario_id, criado_em)
+SELECT n.id, u.id, now()
+FROM negocios n
+    JOIN usuarios u ON (n.nome, u.email) IN (
+        ('Negócio Exemplo', 'admin@bairro.com'),
+        ('Mercado Bom Preço', 'usuario.exemplo@bairro.com'),
+        ('Padaria Pão Dourado', 'usuario.exemplo@bairro.com')
+    );
+
+-- Visualizações do perfil do negócio do seed: 12 nos últimos 6 dias (entram na métrica da
+-- semana) e 3 há 10 dias (ficam de fora).
+INSERT INTO visualizacoes (negocio_id, criado_em)
+SELECT n.id, now() - (g * interval '12 hours')
+FROM negocios n, generate_series(0, 11) AS g
+WHERE n.nome = 'Negócio Exemplo'
+UNION ALL
+SELECT n.id, now() - interval '10 days'
+FROM negocios n, generate_series(1, 3)
+WHERE n.nome = 'Negócio Exemplo';
+
+-- Um segundo aviso no negócio do seed, já confirmado pelo dono (não conta em "avisos p/ revisar").
+INSERT INTO avisos (negocio_id, autor_id, categoria, texto, criado_em, resposta_dono, respondido_em)
+SELECT n.id, u.id, 'PRECO', 'Aviso de exemplo já confirmado pelo dono.', now(), 'CONFIRMADO', now()
+FROM negocios n, usuarios u
+WHERE n.nome = 'Negócio Exemplo' AND u.email = 'admin@bairro.com';

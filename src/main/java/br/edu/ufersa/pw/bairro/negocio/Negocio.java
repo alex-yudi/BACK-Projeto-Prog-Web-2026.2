@@ -1,7 +1,10 @@
 package br.edu.ufersa.pw.bairro.negocio;
 
 import br.edu.ufersa.pw.bairro.usuario.Usuario;
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -18,6 +21,8 @@ import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 // Soft delete: repository.delete(...) vira UPDATE em excluido_em e toda consulta ignora
@@ -27,6 +32,9 @@ import java.util.Objects;
 @SQLDelete(sql = "UPDATE negocios SET excluido_em = CURRENT_TIMESTAMP, version = version + 1 WHERE id = ? AND version = ?")
 @SQLRestriction("excluido_em IS NULL")
 public class Negocio {
+
+    private static final int MAXIMO_ITENS_CATALOGO = 30;
+    private static final int TAMANHO_MAXIMO_ITEM = 60;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -66,6 +74,13 @@ public class Negocio {
     @Column(nullable = false, length = 500)
     private String descricao;
 
+    // Itens que o negocio vende ou oferece (secao "Catalogo" do perfil), na ordem informada pelo dono.
+    @ElementCollection
+    @CollectionTable(name = "negocio_catalogo", joinColumns = @JoinColumn(name = "negocio_id"))
+    @OrderColumn(name = "posicao")
+    @Column(name = "item", nullable = false, length = TAMANHO_MAXIMO_ITEM)
+    private List<String> catalogo = new ArrayList<>();
+
     // null = negocio ainda nao reivindicado por nenhum usuario.
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "dono_id")
@@ -86,13 +101,20 @@ public class Negocio {
     }
 
     public Negocio(String nome, CategoriaNegocio categoria, String cep, String numero, String logradouro,
-            String bairro, String cidade, String uf, Double latitude, Double longitude, String descricao) {
-        atualizar(nome, categoria, cep, numero, logradouro, bairro, cidade, uf, latitude, longitude, descricao);
+            String bairro, String cidade, String uf, Double latitude, Double longitude, String descricao,
+            List<String> catalogo) {
+        atualizar(nome, categoria, cep, numero, logradouro, bairro, cidade, uf, latitude, longitude, descricao,
+                catalogo);
     }
 
     // PUT exige todos os campos deste recurso. logradouro, bairro, cidade e uf vem do CEP, nao do cliente.
+    // catalogo nulo = catalogo vazio.
     public void atualizar(String nome, CategoriaNegocio categoria, String cep, String numero, String logradouro,
-            String bairro, String cidade, String uf, Double latitude, Double longitude, String descricao) {
+            String bairro, String cidade, String uf, Double latitude, Double longitude, String descricao,
+            List<String> catalogo) {
+        List<String> itens = validarCatalogo(catalogo);
+        this.catalogo.clear();
+        this.catalogo.addAll(itens);
         this.nome = validarNome(nome);
         this.categoria = validarCategoria(categoria);
         this.cep = validarCep(cep);
@@ -186,6 +208,27 @@ public class Negocio {
         return longitude;
     }
 
+    private static List<String> validarCatalogo(List<String> catalogo) {
+        if (catalogo == null) {
+            return List.of();
+        }
+        if (catalogo.size() > MAXIMO_ITENS_CATALOGO) {
+            throw new IllegalArgumentException("O catálogo deve ter no máximo " + MAXIMO_ITENS_CATALOGO + " itens.");
+        }
+        List<String> itens = new ArrayList<>();
+        for (String item : catalogo) {
+            if (item == null || item.isBlank()) {
+                throw new IllegalArgumentException("Os itens do catálogo não podem ser vazios!");
+            }
+            if (item.trim().length() > TAMANHO_MAXIMO_ITEM) {
+                throw new IllegalArgumentException(
+                        "Cada item do catálogo deve ter no máximo " + TAMANHO_MAXIMO_ITEM + " caracteres.");
+            }
+            itens.add(item.trim());
+        }
+        return itens;
+    }
+
     private String validarDescricao(String descricao) {
         if (descricao == null || descricao.isBlank()) {
             throw new IllegalArgumentException("A descrição é obrigatória!");
@@ -239,6 +282,10 @@ public class Negocio {
 
     public String getDescricao() {
         return descricao;
+    }
+
+    public List<String> getCatalogo() {
+        return List.copyOf(catalogo);
     }
 
     public Usuario getDono() {

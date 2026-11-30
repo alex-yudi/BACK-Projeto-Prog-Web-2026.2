@@ -7,6 +7,8 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
+import java.util.List;
+
 // dono vem do usuario autenticado - nao e campo deste DTO. Bairro, cidade e rua vem do CEP;
 // latitude/longitude sao o ponto que a pessoa confirmou no mapa.
 public record NegocioCreate(
@@ -35,6 +37,11 @@ public record NegocioCreate(
         @NotNull(message = "A longitude é obrigatória!")
         @DecimalMin(value = "-180.0", message = "A longitude deve estar entre -180 e 180!")
         @DecimalMax(value = "180.0", message = "A longitude deve estar entre -180 e 180!")
-        Double longitude
+        Double longitude,
+
+        // Opcional: itens da secao "Catalogo" do perfil.
+        @Size(max = 30, message = "O catálogo deve ter no máximo 30 itens.")
+        List<@NotBlank(message = "Os itens do catálogo não podem ser vazios!")
+             @Size(max = 60, message = "Cada item do catálogo deve ter no máximo 60 caracteres.") String> catalogo
 ) {
 }

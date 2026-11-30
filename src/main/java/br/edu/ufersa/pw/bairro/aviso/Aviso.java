@@ -37,6 +37,14 @@ public class Aviso {
     @Column(name = "criado_em", nullable = false)
     private LocalDateTime criadoEm;
 
+    // Resposta do dono do negocio; nulo = aviso ainda nao revisado (conta em "avisos p/ revisar").
+    @Enumerated(EnumType.STRING)
+    @Column(name = "resposta_dono", length = 20)
+    private RespostaDono respostaDono;
+
+    @Column(name = "respondido_em")
+    private LocalDateTime respondidoEm;
+
     // votosUtil/votosNaoUtil NAO sao colunas aqui - sao contados a partir das
     // Avaliacoes desse aviso (AvaliacaoRepository) na hora de montar o AvisoResponse.
 
@@ -61,10 +69,22 @@ public class Aviso {
         this.criadoEm = LocalDateTime.now();
     }
 
-    // PUT exige categoria e texto; o negocio e o autor nao mudam.
+    // PUT exige categoria e texto; o negocio e o autor nao mudam. A resposta do dono valia para o
+    // texto antigo, entao volta a ficar pendente.
     public void atualizar(CategoriaAviso categoria, String texto) {
         this.categoria = validarCategoria(categoria);
         this.texto = validarTexto(texto);
+        this.respostaDono = null;
+        this.respondidoEm = null;
+    }
+
+    // O dono pode trocar a resposta; a regra de quem pode responder fica no service.
+    public void responder(RespostaDono resposta) {
+        if (resposta == null) {
+            throw new IllegalArgumentException("A resposta é obrigatória!");
+        }
+        this.respostaDono = resposta;
+        this.respondidoEm = LocalDateTime.now();
     }
 
     private static CategoriaAviso validarCategoria(CategoriaAviso categoria) {
@@ -106,5 +126,9 @@ public class Aviso {
 
     public LocalDateTime getCriadoEm() {
         return criadoEm;
+    }
+
+    public RespostaDono getRespostaDono() {
+        return respostaDono;
     }
 }

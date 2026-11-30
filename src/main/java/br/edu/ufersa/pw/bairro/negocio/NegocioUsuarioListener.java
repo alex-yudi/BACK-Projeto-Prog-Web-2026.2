@@ -9,14 +9,18 @@ import org.springframework.stereotype.Component;
 class NegocioUsuarioListener {
 
     private final NegocioRepository repository;
+    private final SeguidorRepository seguidorRepository;
 
-    NegocioUsuarioListener(NegocioRepository repository) {
+    NegocioUsuarioListener(NegocioRepository repository, SeguidorRepository seguidorRepository) {
         this.repository = repository;
+        this.seguidorRepository = seguidorRepository;
     }
 
-    // Os negocios do usuario excluido ficam sem dono e podem ser reivindicados de novo.
+    // Os negocios do usuario excluido ficam sem dono e podem ser reivindicados de novo, e ele deixa
+    // de contar como seguidor.
     @EventListener
     void aoExcluirUsuario(UsuarioExcluidoEvent evento) {
         repository.removerDono(evento.usuarioId());
+        seguidorRepository.excluirPorUsuario(evento.usuarioId());
     }
 }

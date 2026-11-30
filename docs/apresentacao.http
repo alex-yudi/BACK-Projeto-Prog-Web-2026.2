@@ -230,7 +230,8 @@ Authorization: Bearer {{loginUsuario.response.body.$.token}}
 {
   "nome": "Oferta Nova",
   "descricao": "Oferta criada durante a demonstração.",
-  "preco": 9.90
+  "preco": 9.90,
+  "unidade": "dúzia"
 }
 
 ### Postar um aviso sobre o negócio de exemplo (do seed)
@@ -330,8 +331,72 @@ Authorization: Bearer {{loginSeed.response.body.$.token}}
   "numero": "120",
   "descricao": "Descrição editada durante a demonstração.",
   "latitude": -5.192950,
-  "longitude": -37.343150
+  "longitude": -37.343150,
+  "catalogo": ["Arroz 5kg", "Feijão", "Café", "Açúcar"]
 }
+
+### ---------------- Painel do dono ----------------
+
+### Meus negócios (o usuário do seed agora é dono do negócio do seed)
+GET {{baseUrl}}/usuarios/me/negocios
+Authorization: Bearer {{loginSeed.response.body.$.token}}
+
+### Métricas do Painel: visualizações na semana, seguidores e avisos para revisar
+GET {{baseUrl}}/negocios/{{negocioSeedId}}/metricas
+Authorization: Bearer {{loginSeed.response.body.$.token}}
+
+### 403 — métricas de um negócio que não é seu
+GET {{baseUrl}}/negocios/{{negocioSeedId}}/metricas
+Authorization: Bearer {{loginUsuario.response.body.$.token}}
+
+### O dono confirma o aviso postado na fase 2
+PUT {{baseUrl}}/negocios/{{negocioSeedId}}/avisos/{{criarAviso.response.body.$.id}}/resposta-dono
+Content-Type: {{contentType}}
+Authorization: Bearer {{loginSeed.response.body.$.token}}
+
+{
+  "resposta": "CONFIRMADO"
+}
+
+### O dono muda de ideia e contesta
+PUT {{baseUrl}}/negocios/{{negocioSeedId}}/avisos/{{criarAviso.response.body.$.id}}/resposta-dono
+Content-Type: {{contentType}}
+Authorization: Bearer {{loginSeed.response.body.$.token}}
+
+{
+  "resposta": "CONTESTADO"
+}
+
+### 403 — quem não é dono não responde aviso
+PUT {{baseUrl}}/negocios/{{negocioSeedId}}/avisos/{{criarAviso.response.body.$.id}}/resposta-dono
+Content-Type: {{contentType}}
+Authorization: Bearer {{loginUsuario.response.body.$.token}}
+
+{
+  "resposta": "CONFIRMADO"
+}
+
+### Avisos do negócio com o voto de quem está logado (meuVoto) e a resposta do dono
+GET {{baseUrl}}/negocios/{{negocioSeedId}}/avisos
+Authorization: Bearer {{loginUsuario.response.body.$.token}}
+
+### ---------------- seguir ----------------
+
+### O usuário da fase 2 segue o negócio do seed
+PUT {{baseUrl}}/negocios/{{negocioSeedId}}/seguidores/me
+Authorization: Bearer {{loginUsuario.response.body.$.token}}
+
+### O perfil já vem com "seguindo": true (e esta abertura conta como visualização)
+GET {{baseUrl}}/negocios/{{negocioSeedId}}
+Authorization: Bearer {{loginUsuario.response.body.$.token}}
+
+### 422 — o dono não segue o próprio negócio
+PUT {{baseUrl}}/negocios/{{negocioSeedId}}/seguidores/me
+Authorization: Bearer {{loginSeed.response.body.$.token}}
+
+### Deixa de seguir
+DELETE {{baseUrl}}/negocios/{{negocioSeedId}}/seguidores/me
+Authorization: Bearer {{loginUsuario.response.body.$.token}}
 
 ### Edita a oferta do seed
 PUT {{baseUrl}}/negocios/{{negocioSeedId}}/ofertas/{{ofertaSeedId}}

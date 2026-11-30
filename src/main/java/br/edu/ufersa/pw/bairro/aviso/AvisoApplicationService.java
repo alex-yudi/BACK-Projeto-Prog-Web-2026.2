@@ -3,6 +3,7 @@ package br.edu.ufersa.pw.bairro.aviso;
 import br.edu.ufersa.pw.bairro.aviso.dto.AvisoCreate;
 import br.edu.ufersa.pw.bairro.aviso.dto.AvisoResponse;
 import br.edu.ufersa.pw.bairro.aviso.dto.AvisoUpdate;
+import br.edu.ufersa.pw.bairro.aviso.dto.RespostaDonoRequest;
 import br.edu.ufersa.pw.bairro.negocio.Negocio;
 import br.edu.ufersa.pw.bairro.negocio.NegocioApi;
 import br.edu.ufersa.pw.bairro.shared.Paginacao;
@@ -43,16 +44,17 @@ class AvisoApplicationService {
         negocioApi.buscarPorId(negocioId); // 404 se o negocio nao existe/foi excluido
         Aviso aviso = mapper.toEntity(em.getReference(Negocio.class, negocioId), autenticado, dto);
         Aviso salvo = avisoRepository.save(aviso);
-        return mapper.toResponse(salvo, 0, 0); // aviso recem-criado ainda nao tem avaliacoes
+        return mapper.toResponse(salvo, 0, 0, null); // aviso recem-criado ainda nao tem avaliacoes
     }
 
+    // Publico; com token, cada aviso traz o voto de quem esta logado (meuVoto).
     @Transactional(readOnly = true)
-    List<AvisoResponse> listar(Long negocioId, Integer page, Integer size) {
+    List<AvisoResponse> listar(Usuario autenticado, Long negocioId, Integer page, Integer size) {
         negocioApi.buscarPorId(negocioId);
         return avisoRepository.findByNegocioId(negocioId, Paginacao.de(page, size))
                 .getContent()
                 .stream()
-                .map(this::comContagemDeVotos)
+                .map(aviso -> comContagemDeVotos(aviso, autenticado))
                 .toList();
     }
 
@@ -62,7 +64,17 @@ class AvisoApplicationService {
         Aviso aviso = obter(negocioId, avisoId);
         exigirAutorOuAdmin(autenticado, aviso);
         mapper.atualizarEntidade(dto, aviso);
-        return comContagemDeVotos(aviso);
+        return comContagemDeVotos(aviso, autenticado);
+    }
+
+    // Somente o dono do negocio (ou um ADMIN) confirma ou contesta o aviso. Pode trocar a resposta.
+    @Transactional
+    AvisoResponse responder(Usuario autenticado, Long negocioId, Long avisoId, RespostaDonoRequest dto) {
+        Long donoId = negocioApi.buscarPorId(negocioId).donoId();
+        autenticado.exigirDonoOuAdmin(donoId, "Somente o dono do negócio ou um ADMIN pode responder aos avisos.");
+        Aviso aviso = obter(negocioId, avisoId);
+        aviso.responder(mapper.toDomain(dto.resposta()));
+        return comContagemDeVotos(aviso, autenticado);
     }
 
     // Somente o autor original (ou um ADMIN) pode excluir o aviso.
@@ -84,10 +96,14 @@ class AvisoApplicationService {
     }
 
     // Pacote-privado de proposito: reaproveitado pelo AvisoApiImpl (GET /usuarios/me/avisos),
-    // pra nao duplicar a logica de contagem de votos em dois lugares.
-    AvisoResponse comContagemDeVotos(Aviso aviso) {
+    // pra nao duplicar a logica de contagem de votos em dois lugares. usuario nulo = visitante.
+    AvisoResponse comContagemDeVotos(Aviso aviso, Usuario usuario) {
         long util = avaliacaoRepository.countByAvisoIdAndUtilTrue(aviso.getId());
         long naoUtil = avaliacaoRepository.countByAvisoIdAndUtilFalse(aviso.getId());
-        return mapper.toResponse(aviso, util, naoUtil);
+        Boolean meuVoto = usuario == null ? null
+                : avaliacaoRepository.findByAvisoIdAndUsuarioId(aviso.getId(), usuario.getId())
+                        .map(Avaliacao::isUtil)
+                        .orElse(null);
+        return mapper.toResponse(aviso, util, naoUtil, meuVoto);
     }
 }

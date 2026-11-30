@@ -37,11 +37,23 @@ public class AvisoController {
     // GET /api/v1/negocios/{negocioId}/avisos - lista os avisos do negocio (mural do perfil + dashboard do dono)
     @GetMapping
     public ResponseEntity<List<AvisoResponse>> listar(
+            @AuthenticationPrincipal Usuario usuarioAutenticado,
             @PathVariable Long negocioId,
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size
     ) {
-        return ResponseEntity.ok(service.listar(negocioId, page, size));
+        return ResponseEntity.ok(service.listar(usuarioAutenticado, negocioId, page, size));
+    }
+
+    // PUT /api/v1/negocios/{negocioId}/avisos/{avisoId}/resposta-dono - o dono confirma ou contesta
+    // o aviso (somente o dono do negocio ou ADMIN)
+    @PutMapping("/{avisoId}/resposta-dono")
+    public ResponseEntity<AvisoResponse> responder(
+            @AuthenticationPrincipal Usuario usuarioAutenticado,
+            @PathVariable Long negocioId,
+            @PathVariable Long avisoId,
+            @Valid @RequestBody RespostaDonoRequest request) {
+        return ResponseEntity.ok(service.responder(usuarioAutenticado, negocioId, avisoId, request));
     }
 
     // PUT /api/v1/negocios/{negocioId}/avisos/{avisoId} - edita o aviso (somente o autor ou ADMIN)

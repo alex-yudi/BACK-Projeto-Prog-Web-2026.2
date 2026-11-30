@@ -20,11 +20,11 @@ public interface OfertaMapper {
 
     // A entidade nao tem setters: entra pelo construtor validado. O negocio vem do path (o service o resolve).
     default Oferta toEntity(Negocio negocio, OfertaCreate dto) {
-        return new Oferta(negocio, dto.nome(), dto.descricao(), dto.preco(), dto.validade());
+        return new Oferta(negocio, dto.nome(), dto.descricao(), dto.preco(), dto.validade(), dto.unidade());
     }
 
     // Altera pelo metodo de dominio, que valida de novo.
     default void atualizarEntidade(OfertaUpdate dto, Oferta entity) {
-        entity.atualizar(dto.nome(), dto.descricao(), dto.preco(), dto.validade());
+        entity.atualizar(dto.nome(), dto.descricao(), dto.preco(), dto.validade(), dto.unidade());
     }
 }

@@ -1,9 +1,12 @@
 package br.edu.ufersa.pw.bairro.negocio.dto;
 
+import java.util.List;
+
 // donoId nulo = perfil ainda nao reivindicado (negocio criado a partir de avisos da
 // comunidade, sem dono vinculado)
 // latitude/longitude/cidade/uf podem vir nulos em negocios cadastrados antes da geolocalizacao.
 // distanciaMetros so vem preenchida quando a listagem recebe lat/lng (posicao do usuario).
+// seguindo so vem no GET /negocios/{id} com token (nulo nas listagens e para visitante).
 public record NegocioResponse(
         Long id,
         String nome,
@@ -18,7 +21,9 @@ public record NegocioResponse(
         Double latitude,
         Double longitude,
         Long donoId,
-        Integer distanciaMetros
+        Integer distanciaMetros,
+        List<String> catalogo,
+        Boolean seguindo
 ) {
 
     public NegocioResponse {
@@ -47,6 +52,11 @@ public record NegocioResponse(
 
     public NegocioResponse comDistancia(Integer metros) {
         return new NegocioResponse(id, nome, categoria, cep, numero, logradouro, bairro, cidade, uf, descricao,
-                latitude, longitude, donoId, metros);
+                latitude, longitude, donoId, metros, catalogo, seguindo);
+    }
+
+    public NegocioResponse comSeguindo(Boolean valor) {
+        return new NegocioResponse(id, nome, categoria, cep, numero, logradouro, bairro, cidade, uf, descricao,
+                latitude, longitude, donoId, distanciaMetros, catalogo, valor);
     }
 }

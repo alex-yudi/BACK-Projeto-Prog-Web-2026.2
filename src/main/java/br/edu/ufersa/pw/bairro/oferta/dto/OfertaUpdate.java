@@ -21,5 +21,9 @@ public record OfertaUpdate(
         @PositiveOrZero(message = "O preço não pode ser negativo!")
         BigDecimal preco,
 
-        LocalDate validade) {
+        LocalDate validade,
+
+        // Opcional, ex.: "kg", "dúzia".
+        @Size(max = 20, message = "A unidade deve ter no máximo 20 caracteres.")
+        String unidade) {
 }

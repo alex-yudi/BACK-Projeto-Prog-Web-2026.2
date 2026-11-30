@@ -16,6 +16,7 @@ public interface NegocioMapper {
     // distanciaMetros depende da posicao do usuario: quem lista preenche com comDistancia(...).
     @Mapping(source = "dono.id", target = "donoId")
     @Mapping(target = "distanciaMetros", ignore = true)
+    @Mapping(target = "seguindo", ignore = true)
     NegocioResponse toResponse(Negocio entity);
 
     List<NegocioResponse> toResponseList(List<Negocio> entities);
@@ -28,13 +29,13 @@ public interface NegocioMapper {
     default Negocio toEntity(NegocioCreate dto, EnderecoResolvido endereco) {
         return new Negocio(dto.nome(), toDomain(dto.categoria()), endereco.cep(), dto.numero(),
                 endereco.logradouro(), endereco.bairro(), endereco.cidade(), endereco.uf(),
-                dto.latitude(), dto.longitude(), dto.descricao());
+                dto.latitude(), dto.longitude(), dto.descricao(), dto.catalogo());
     }
 
     // Altera pelo metodo de dominio, que valida de novo.
     default void atualizarEntidade(NegocioUpdate dto, EnderecoResolvido endereco, Negocio entity) {
         entity.atualizar(dto.nome(), toDomain(dto.categoria()), endereco.cep(), dto.numero(),
                 endereco.logradouro(), endereco.bairro(), endereco.cidade(), endereco.uf(),
-                dto.latitude(), dto.longitude(), dto.descricao());
+                dto.latitude(), dto.longitude(), dto.descricao(), dto.catalogo());
     }
 }

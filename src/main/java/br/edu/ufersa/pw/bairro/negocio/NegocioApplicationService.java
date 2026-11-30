@@ -1,5 +1,6 @@
 package br.edu.ufersa.pw.bairro.negocio;
 
+import br.edu.ufersa.pw.bairro.aviso.AvisoApi;
 import br.edu.ufersa.pw.bairro.localizacao.Distancia;
 import br.edu.ufersa.pw.bairro.localizacao.GeocodificacaoApi;
 import br.edu.ufersa.pw.bairro.localizacao.dto.EnderecoResolvido;
@@ -7,6 +8,7 @@ import br.edu.ufersa.pw.bairro.negocio.dto.BairroResponse;
 import br.edu.ufersa.pw.bairro.negocio.dto.CategoriaNegocio;
 import br.edu.ufersa.pw.bairro.negocio.dto.DecisaoReivindicacao;
 import br.edu.ufersa.pw.bairro.negocio.dto.NegocioCreate;
+import br.edu.ufersa.pw.bairro.negocio.dto.NegocioMetricas;
 import br.edu.ufersa.pw.bairro.negocio.dto.NegocioResponse;
 import br.edu.ufersa.pw.bairro.negocio.dto.NegocioUpdate;
 import br.edu.ufersa.pw.bairro.negocio.dto.ReivindicacaoDecisao;
@@ -20,6 +22,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
 
@@ -29,26 +32,34 @@ class NegocioApplicationService {
     // Raio maximo da busca por proximidade (regra: ate 5 km da posicao do usuario).
     private static final int RAIO_MAXIMO_METROS = 5000;
     private static final double METROS_POR_GRAU_DE_LATITUDE = 111_320;
+    private static final int DIAS_DAS_VISUALIZACOES = 7;
 
     private final NegocioDomainService domainService;
     private final NegocioRepository repository;
     private final ReivindicacaoRepository reivindicacaoRepository;
+    private final SeguidorRepository seguidorRepository;
+    private final VisualizacaoRepository visualizacaoRepository;
     private final NegocioMapper mapper;
     private final ReivindicacaoMapper reivindicacaoMapper;
     private final ApplicationEventPublisher eventos;
     private final GeocodificacaoApi geocodificacao;
+    private final AvisoApi avisoApi;
 
     NegocioApplicationService(NegocioDomainService domainService, NegocioRepository repository,
-            ReivindicacaoRepository reivindicacaoRepository, NegocioMapper mapper,
+            ReivindicacaoRepository reivindicacaoRepository, SeguidorRepository seguidorRepository,
+            VisualizacaoRepository visualizacaoRepository, NegocioMapper mapper,
             ReivindicacaoMapper reivindicacaoMapper, ApplicationEventPublisher eventos,
-            GeocodificacaoApi geocodificacao) {
+            GeocodificacaoApi geocodificacao, AvisoApi avisoApi) {
         this.domainService = domainService;
         this.repository = repository;
         this.reivindicacaoRepository = reivindicacaoRepository;
+        this.seguidorRepository = seguidorRepository;
+        this.visualizacaoRepository = visualizacaoRepository;
         this.mapper = mapper;
         this.reivindicacaoMapper = reivindicacaoMapper;
         this.eventos = eventos;
         this.geocodificacao = geocodificacao;
+        this.avisoApi = avisoApi;
     }
 
     @Transactional
@@ -59,9 +70,53 @@ class NegocioApplicationService {
         return mapper.toResponse(repository.save(negocio));
     }
 
+    // Perfil do negocio. Cada abertura por quem nao e o dono conta como visualizacao (metricas do
+    // Painel). Com token, seguindo diz se o usuario segue o negocio; para visitante fica nulo.
+    @Transactional
+    NegocioResponse buscarPorId(Long id, Usuario autenticado) {
+        Negocio negocio = obter(id);
+        Long donoId = negocio.getDono() == null ? null : negocio.getDono().getId();
+        if (autenticado == null || !autenticado.getId().equals(donoId)) {
+            visualizacaoRepository.save(new Visualizacao(negocio));
+        }
+        Boolean seguindo = autenticado == null ? null
+                : seguidorRepository.existsByNegocioIdAndUsuarioId(id, autenticado.getId());
+        return mapper.toResponse(negocio).comSeguindo(seguindo);
+    }
+
+    // GET /api/v1/usuarios/me/negocios - mais recentes primeiro.
     @Transactional(readOnly = true)
-    NegocioResponse buscarPorId(Long id) {
-        return mapper.toResponse(obter(id));
+    List<NegocioResponse> listarDoDono(Usuario autenticado) {
+        return mapper.toResponseList(repository.findByDonoIdOrderByIdDesc(autenticado.getId()));
+    }
+
+    // Numeros do Painel: so o dono do negocio ou um ADMIN ve.
+    @Transactional(readOnly = true)
+    NegocioMetricas metricas(Usuario autenticado, Long id) {
+        Negocio negocio = obter(id);
+        domainService.exigirDonoOuAdminParaVerMetricas(autenticado, negocio);
+        return new NegocioMetricas(
+                id,
+                visualizacaoRepository.countByNegocioIdAndCriadoEmGreaterThanEqual(id,
+                        LocalDateTime.now().minusDays(DIAS_DAS_VISUALIZACOES)),
+                seguidorRepository.countByNegocioId(id),
+                avisoApi.contarSemResposta(id));
+    }
+
+    // PUT /negocios/{id}/seguidores/me - idempotente: seguir de novo nao duplica.
+    @Transactional
+    void seguir(Usuario autenticado, Long id) {
+        Negocio negocio = obter(id);
+        domainService.validarSeguir(autenticado, negocio);
+        if (!seguidorRepository.existsByNegocioIdAndUsuarioId(id, autenticado.getId())) {
+            seguidorRepository.save(new Seguidor(negocio, autenticado));
+        }
+    }
+
+    @Transactional
+    void deixarDeSeguir(Usuario autenticado, Long id) {
+        obter(id);
+        seguidorRepository.deixarDeSeguir(id, autenticado.getId());
     }
 
     // Tres modos, conforme a regra de localizacao:
@@ -109,6 +164,8 @@ class NegocioApplicationService {
     void excluir(Usuario autenticado, Long id) {
         Negocio negocio = obter(id);
         domainService.exigirDonoOuAdmin(autenticado, negocio);
+        seguidorRepository.excluirPorNegocio(id);
+        visualizacaoRepository.excluirPorNegocio(id);
         repository.delete(negocio);
         eventos.publishEvent(new NegocioExcluidoEvent(id));
     }

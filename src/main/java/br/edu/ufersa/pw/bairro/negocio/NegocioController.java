@@ -3,6 +3,7 @@ package br.edu.ufersa.pw.bairro.negocio;
 import br.edu.ufersa.pw.bairro.negocio.dto.BairroResponse;
 import br.edu.ufersa.pw.bairro.negocio.dto.CategoriaNegocio;
 import br.edu.ufersa.pw.bairro.negocio.dto.NegocioCreate;
+import br.edu.ufersa.pw.bairro.negocio.dto.NegocioMetricas;
 import br.edu.ufersa.pw.bairro.negocio.dto.NegocioResponse;
 import br.edu.ufersa.pw.bairro.negocio.dto.NegocioUpdate;
 import br.edu.ufersa.pw.bairro.usuario.Usuario;
@@ -61,9 +62,38 @@ public class NegocioController {
     }
 
     // GET /api/v1/negocios/{id} - perfil do negocio (dono nulo = nao reivindicado)
+    // Conta como visualizacao (exceto para o dono); com token, traz se o usuario segue o negocio.
     @GetMapping("/{id}")
-    public ResponseEntity<NegocioResponse> buscarPorId(@PathVariable Long id) {
-        return ResponseEntity.ok(service.buscarPorId(id));
+    public ResponseEntity<NegocioResponse> buscarPorId(
+            @AuthenticationPrincipal Usuario usuarioAutenticado,
+            @PathVariable Long id) {
+        return ResponseEntity.ok(service.buscarPorId(id, usuarioAutenticado));
+    }
+
+    // GET /api/v1/negocios/{id}/metricas - numeros do Painel (somente o dono ou ADMIN)
+    @GetMapping("/{id}/metricas")
+    public ResponseEntity<NegocioMetricas> metricas(
+            @AuthenticationPrincipal Usuario usuarioAutenticado,
+            @PathVariable Long id) {
+        return ResponseEntity.ok(service.metricas(usuarioAutenticado, id));
+    }
+
+    // PUT /api/v1/negocios/{id}/seguidores/me - segue o negocio (idempotente)
+    @PutMapping("/{id}/seguidores/me")
+    public ResponseEntity<Void> seguir(
+            @AuthenticationPrincipal Usuario usuarioAutenticado,
+            @PathVariable Long id) {
+        service.seguir(usuarioAutenticado, id);
+        return ResponseEntity.noContent().build();
+    }
+
+    // DELETE /api/v1/negocios/{id}/seguidores/me - deixa de seguir (idempotente)
+    @DeleteMapping("/{id}/seguidores/me")
+    public ResponseEntity<Void> deixarDeSeguir(
+            @AuthenticationPrincipal Usuario usuarioAutenticado,
+            @PathVariable Long id) {
+        service.deixarDeSeguir(usuarioAutenticado, id);
+        return ResponseEntity.noContent().build();
     }
 
     // PUT /api/v1/negocios/{id} - edita os dados cadastrais (somente o dono ou ADMIN)

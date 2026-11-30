@@ -4,6 +4,8 @@ import java.time.LocalDateTime;
 
 // votosUtil/votosNaoUtil sao a contagem agregada das Avaliacoes desse aviso - nao existe
 // coluna propria pra isso, e o Response que resume o que o front precisa exibir.
+// meuVoto: voto de quem esta logado (true = util, false = nao confere, null = nao votou ou visitante).
+// respostaDono: nulo = o dono ainda nao revisou o aviso.
 public record AvisoResponse(
         Long id,
         Long negocioId,
@@ -12,7 +14,11 @@ public record AvisoResponse(
         String texto,
         LocalDateTime criadoEm,
         long votosUtil,
-        long votosNaoUtil
+        long votosNaoUtil,
+        String autorNome,
+        String negocioNome,
+        Boolean meuVoto,
+        RespostaDono respostaDono
 ) {
 
     public AvisoResponse {

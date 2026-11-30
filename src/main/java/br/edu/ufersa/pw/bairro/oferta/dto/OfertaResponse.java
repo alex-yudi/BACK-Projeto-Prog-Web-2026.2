@@ -9,7 +9,8 @@ public record OfertaResponse(
         String nome,
         String descricao,
         BigDecimal preco,
-        LocalDate validade
+        LocalDate validade,
+        String unidade
 ) {
 
     public OfertaResponse {

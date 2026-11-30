@@ -45,6 +45,10 @@ public class Oferta {
     // Data ate quando a oferta vale; nulo = sem data de validade definida.
     private LocalDate validade;
 
+    // Unidade do preco, ex.: "kg", "dúzia" (R$ 6,90/kg). Nula = preco por item.
+    @Column(length = 20)
+    private String unidade;
+
     @Column(name = "criado_em", nullable = false)
     private LocalDateTime criadoEm;
 
@@ -55,7 +59,8 @@ public class Oferta {
     protected Oferta() {
     }
 
-    public Oferta(Negocio negocio, String nome, String descricao, BigDecimal preco, LocalDate validade) {
+    public Oferta(Negocio negocio, String nome, String descricao, BigDecimal preco, LocalDate validade,
+            String unidade) {
         if (negocio == null) {
             throw new IllegalArgumentException("O negócio é obrigatório!");
         }
@@ -64,11 +69,13 @@ public class Oferta {
         this.descricao = validarDescricao(descricao);
         this.preco = validarPreco(preco);
         this.validade = validade;
+        this.unidade = validarUnidade(unidade);
         this.criadoEm = LocalDateTime.now();
     }
 
     // PUT exige todos os campos deste recurso. O negocio da oferta nao muda.
-    public void atualizar(String nome, String descricao, BigDecimal preco, LocalDate validade) {
+    public void atualizar(String nome, String descricao, BigDecimal preco, LocalDate validade, String unidade) {
+        this.unidade = validarUnidade(unidade);
         this.nome = validarNome(nome);
         this.descricao = validarDescricao(descricao);
         this.preco = validarPreco(preco);
@@ -87,6 +94,16 @@ public class Oferta {
             throw new IllegalArgumentException("A descrição é obrigatória!");
         }
         return descricao;
+    }
+
+    private static String validarUnidade(String unidade) {
+        if (unidade == null || unidade.isBlank()) {
+            return null;
+        }
+        if (unidade.trim().length() > 20) {
+            throw new IllegalArgumentException("A unidade deve ter no máximo 20 caracteres.");
+        }
+        return unidade.trim();
     }
 
     private static BigDecimal validarPreco(BigDecimal preco) {
@@ -121,6 +138,10 @@ public class Oferta {
 
     public LocalDate getValidade() {
         return validade;
+    }
+
+    public String getUnidade() {
+        return unidade;
     }
 
     public LocalDateTime getCriadoEm() {

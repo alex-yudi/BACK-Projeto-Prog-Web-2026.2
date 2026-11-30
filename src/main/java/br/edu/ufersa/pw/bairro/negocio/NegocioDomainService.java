@@ -1,6 +1,7 @@
 package br.edu.ufersa.pw.bairro.negocio;
 
 import br.edu.ufersa.pw.bairro.shared.exception.AcessoNegadoException;
+import br.edu.ufersa.pw.bairro.shared.exception.OperacaoInvalidaException;
 import br.edu.ufersa.pw.bairro.usuario.Usuario;
 import org.springframework.stereotype.Service;
 
@@ -29,6 +30,19 @@ class NegocioDomainService {
     void exigirDonoOuAdmin(Usuario autenticado, Negocio negocio) {
         Long donoId = negocio.getDono() == null ? null : negocio.getDono().getId();
         autenticado.exigirDonoOuAdmin(donoId, "Somente o dono do negócio ou um ADMIN pode alterá-lo.");
+    }
+
+    // As metricas do Painel sao do negocio: so o dono ou um ADMIN veem.
+    void exigirDonoOuAdminParaVerMetricas(Usuario autenticado, Negocio negocio) {
+        Long donoId = negocio.getDono() == null ? null : negocio.getDono().getId();
+        autenticado.exigirDonoOuAdmin(donoId, "Somente o dono do negócio ou um ADMIN pode ver as métricas.");
+    }
+
+    // O dono nao segue o proprio negocio: o contador de seguidores e de outras pessoas.
+    void validarSeguir(Usuario autenticado, Negocio negocio) {
+        if (negocio.getDono() != null && negocio.getDono().getId().equals(autenticado.getId())) {
+            throw new OperacaoInvalidaException("Você não pode seguir o próprio negócio!");
+        }
     }
 
     // decidir uma reivindicacao (aprovar ou rejeitar) e um crivo exclusivo do

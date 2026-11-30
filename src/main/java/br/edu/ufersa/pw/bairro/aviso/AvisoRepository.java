@@ -14,6 +14,9 @@ interface AvisoRepository extends JpaRepository<Aviso, Long> {
     // GET /api/v1/negocios/{negocioId}/avisos - ja paginado (page/size vem da query string)
     Page<Aviso> findByNegocioId(Long negocioId, Pageable pageable);
 
+    // Metricas do Painel: avisos que o dono ainda nao confirmou nem contestou.
+    long countByNegocioIdAndRespostaDonoIsNull(Long negocioId);
+
     // PUT/DELETE /negocios/{negocioId}/avisos/{avisoId} - confirma que o aviso e
     // realmente do negocio do path, nao so que o id existe.
     Optional<Aviso> findByIdAndNegocioId(Long id, Long negocioId);
