@@ -24,7 +24,8 @@ public class TokenService {
                 .withIssuer(ISSUER)
                 .withSubject(usu.getEmail())
                 .withClaim("role", usu.getRole().name())
-                .withExpiresAt(Instant.now().plus(15, ChronoUnit.MINUTES))
+                // Nao ha refresh token: 24 h evita deslogar o usuario no meio do uso do app.
+                .withExpiresAt(Instant.now().plus(24, ChronoUnit.HOURS))
                 .sign(algorithm);
 
     }
